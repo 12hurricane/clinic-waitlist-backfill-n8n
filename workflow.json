@@ -1,0 +1,356 @@
+{
+  "name": "Clinic Waitlist Backfill",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Cancelled appointment",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "patient_name"
+            },
+            {
+              "fieldLabel": "phone_email"
+            },
+            {
+              "fieldLabel": "doctor"
+            },
+            {
+              "fieldLabel": "appointment_datetime"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "On form submission",
+      "webhookId": "86440377-5ff3-4cc0-ad44-b5fb5277e653"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13WswsxvIpHUY9XtbpkBeyJ1tmT7sja7rxTjMct0zG18",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Waitlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const form=$('On form submission').first().json; const doctor=String(form.doctor||'').toLowerCase(); const rows=$input.all().map(i=>i.json); const match=rows.find(r=>String(r.doctor||'').toLowerCase()===doctor); return [{json:{found:!!match, cancelled:form, match:match||null, patient_email:match?(match.email||match.phone_email||''):''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+              "leftValue": "={{  $json.found }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.match.patient_email }}",
+        "subject": "Appointment slot available",
+        "message": "=Hello {{ $json.match.patient_name }}, an appointment slot with {{ $json.cancelled.doctor }} has become available on {{ $json.cancelled.appointment_datetime }}. Please reply to confirm if you would like it.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Send a message",
+      "webhookId": "69f30b45-1a84-4a5f-b8a2-715be2e356eb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13WswsxvIpHUY9XtbpkBeyJ1tmT7sja7rxTjMct0zG18",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Backfill Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_name": "={{ $('Code in JavaScript').first().json.match.patient_name }}",
+            "doctor": "={{ $('Code in JavaScript').first().json.cancelled.doctor }}",
+            "appointment_date": "={{ ($('Code in JavaScript').first().json.cancelled.appointment_datetime || '').split(' ')[0] }}",
+            "appointment_time": "={{ ($('Code in JavaScript').first().json.cancelled.appointment_datetime || '').split(' ')[1] || '' }}",
+            "status": "Notified",
+            "notified_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "doctor",
+              "displayName": "doctor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+              "displayName": "appointment_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+              "displayName": "appointment_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+              "displayName": "notified_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "Clinic waitlist: no waitlist match",
+        "message": "No waitlist match was found for the cancelled appointment. Please check the Clinic Waitlist sheet.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        96
+      ],
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Send a message1",
+      "webhookId": "2a6397bb-382f-4549-a9a7-631f5b015203",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Clinic Waitlist Backfill: 1. Cancelled appointment form 2. Read Clinic Waitlist sheet 3. Code picks first patient for doctor 4. If found Gmail offer + log to sheet, else Gmail alert no waitlist match"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        32
+      ],
+      "typeVersion": 1,
+      "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "29683c78-2665-4f53-9085-9de089477d15",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4d9cabd9d2af1fb89a673e6f4e6b6d00796d8446c4dd7542c7fe8a2b8c2753e4"
+  },
+  "nodeGroups": [],
+  "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+  "tags": []
+}
